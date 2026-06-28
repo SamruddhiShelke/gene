@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Sparkles, Brain, Gift, Moon, Camera, Download, Shuffle, Globe, Check, Loader2, User } from 'lucide-react';
-
+import { toJpeg } from "html-to-image";
 const DEFAULT_PLACEHOLDER = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=600&h=600&auto=format&fit=crop";
 
 const DESIGN_THEMES = {
@@ -186,24 +186,33 @@ export default function App() {
           </div>
             
           <div className="flex gap-4 justify-center">
-            <button onClick={async () => {
-              setIsCapturing(true);
-              const script = document.createElement('script');
-              script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-              script.onload = async () => {
-                try {
-                  const canvas = await window.html2canvas(captureRef.current, { backgroundColor: '#ffffff', scale: 2 });
-                  const a = document.createElement('a');
-                  a.href = canvas.toDataURL('image/jpeg', 1.0);
-                  a.download = `gene-card-${Date.now()}.jpg`;
-                  a.click();
-                } catch (err) { console.error("Capture failed", err); }
-                finally { setIsCapturing(false); }
-              };
-              document.head.appendChild(script);
-            }} className="bg-indigo-600 text-white px-8 py-4 rounded-full font-bold flex items-center gap-2 shadow-lg hover:bg-indigo-700 transition">
-              <Download size={18} /> {isCapturing ? 'Generating...' : 'Download JPG'}
-            </button>
+            <button
+  onClick={async () => {
+    setIsCapturing(true);
+
+    try {
+      const dataUrl = await toJpeg(captureRef.current, {
+        quality: 1,
+        pixelRatio: 2,
+        cacheBust: true,
+      });
+
+      const link = document.createElement("a");
+      link.download = `gene-card-${Date.now()}.jpg`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error("Download failed:", err);
+      alert("Failed to download image.");
+    } finally {
+      setIsCapturing(false);
+    }
+  }}
+  className="bg-indigo-600 text-white px-8 py-4 rounded-full font-bold flex items-center gap-2 shadow-lg hover:bg-indigo-700 transition"
+>
+  <Download size={18} />
+  {isCapturing ? "Generating..." : "Download JPG"}
+</button>
           </div>
         </section>
       </main>
